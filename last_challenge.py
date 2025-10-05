@@ -1,13 +1,46 @@
+import json
+
+# Creating a function to count number of Positive, Negative and Neutral analysis and join each Json response in a single String
+def evaluate_dictionary(list_of_dict):
+    positive = 0
+    negative = 0
+    neutral = 0
+    string = ''
+    for dict_item in list_of_dict:
+        try:
+            # Parse the JSON string into a dictionary
+            parsed_dict = json.loads(dict_item)
+            if parsed_dict['sentiment'] == 'Positive':
+                positive += 1
+            elif parsed_dict['sentiment'] == 'Negative':
+                negative += 1
+            else:
+                neutral += 1
+            string = string + ' | ' + str(parsed_dict) + '\n'
+        except Exception as e:
+            print(f"Error parsing JSON: {e}")
+            print(f"Problematic item: {dict_item}")
+    
+    return f'''
+            Positive: {positive}
+            Neutral: {neutral}
+            Negative: {negative}
+            Full response: {string}
+            '''
+
+
+
+from openai import OpenAI
 list_of_lines = []
+my_model = 'google/gemma-3n-e4b'
+# Loading the file and adressing each line of the file as an item of a list
 with open('Reviews_App_ChatGPT.txt', 'r', encoding='utf-8') as file:
     for line in file:
         list_of_lines.append(line.replace('\n', ''))
 
-from openai import OpenAI
-
 client = OpenAI(base_url='http://127.0.0.1:1234/v1',
                 api_key='lm_studio')
-
+# Creating the prompt to return the response as a Json file
 system_prompt = '''You are a helpful assistant that is specialized in analyzing text and categorize sentiment of a given text. 
                     You will receive message where each piece of information is separated by "$".
                     The first information of the message is the id of the review, the second information is the username, 
@@ -31,14 +64,18 @@ system_prompt = '''You are a helpful assistant that is specialized in analyzing 
                         }
                     Your answer should contain only the JSON file defined at step 4.
                     '''
-
+# Generating a list of dictionaries with the AI response
 list_of_dicts = []
 for item in list_of_lines:
-    response = (client.chat.completions.create(model = 'google/gemma-3-1b', 
+    response = (client.chat.completions.create(model = my_model, 
                                             messages = [{'role':'system', 'content':system_prompt},
                                             {'role':'user', 'content': item}],
                                             temperature=0.3))
     list_of_dicts.append(response.choices[0].message.content.replace('```json', '').replace('```', ''))
 
-for item in list_of_dicts:
-    print(item)
+
+
+result = evaluate_dictionary(list_of_dicts)
+print(result)
+
+
